@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>ONE OCEAN MEAL CONTROL</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:linear-gradient(135deg,#0a1937,#73bce8);
+color:white;
+text-align:center;
+overflow-x:hidden;
+}
+
+.header{
+padding:12px;
+}
+
+.header img{
+width:clamp(140px,18vw,220px);
+cursor:pointer;
+}
+
+.title{
+font-size:clamp(18px,2vw,28px);
+font-weight:bold;
+}
+
+.date{
+font-size:clamp(12px,1.5vw,18px);
+opacity:.8;
+}
+
+.container{
+display:grid;
+grid-template-columns:1fr;
+gap:15px;
+padding:12px;
+max-width:1200px;
+margin:auto;
+}
+
+@media(min-width:768px){
+.container{
+grid-template-columns:1fr 1fr;
+}
+.totalBox,.actionCard{
+grid-column:span 2;
+}
+}
+
+.card{
+background:rgba(255,255,255,.95);
+color:black;
+padding:18px;
+border-radius:20px;
+}
+
+.label{
+font-size:clamp(20px,2.5vw,30px);
+font-weight:bold;
+}
+
+.count{
+font-size:clamp(65px,8vw,120px);
+font-weight:bold;
+margin:10px 0;
+color:#0a1937;
+}
+
+button{
+width:100%;
+padding:20px;
+border:none;
+border-radius:16px;
+color:white;
+margin-top:10px;
+font-weight:bold;
+cursor:pointer;
+font-size:clamp(18px,2vw,28px);
+}
+
+.staff{background:#0077A6;}
+.group{background:#00a86b;}
+.undo{background:#888;display:none;}
+.save{background:#1e90ff;}
+.export{background:#28a745;}
+.reset{background:#ff5c5c;display:none;}
+
+.totalBox{
+background:white;
+color:black;
+padding:18px;
+border-radius:20px;
+font-size:clamp(22px,2.5vw,34px);
+font-weight:bold;
+}
+
+.popup{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+display:none;
+justify-content:center;
+align-items:center;
+backdrop-filter:blur(8px);
+background:rgba(0,0,0,.25);
+z-index:9999;
+}
+
+.popup-box{
+width:260px;
+height:260px;
+border-radius:28px;
+background:rgba(255,255,255,.12);
+backdrop-filter:blur(20px);
+display:flex;
+justify-content:center;
+align-items:center;
+position:relative;
+}
+
+.loader{
+position:absolute;
+width:160px;
+height:160px;
+border-radius:50%;
+border:12px solid rgba(255,255,255,.08);
+}
+
+.loader::before{
+content:"";
+position:absolute;
+top:-12px;
+left:-12px;
+width:160px;
+height:160px;
+border-radius:50%;
+border:12px solid transparent;
+border-top-color:#00d4ff;
+border-right-color:#4facfe;
+border-bottom-color:#00ffb3;
+animation:spin 1s linear infinite;
+}
+
+#popupText{
+position:absolute;
+font-size:32px;
+font-weight:bold;
+color:white;
+}
+
+@keyframes spin{
+100%{transform:rotate(360deg);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<img src="logo.png" id="logo">
+<div class="title">ONE OCEAN MEAL CONTROL</div>
+<div class="date" id="todayDate"></div>
+</div>
+
+<div class="container">
+
+<div class="card">
+<div class="label">PORT CITY STAFF</div>
+<div class="count" id="staffCount">0</div>
+<button class="staff" id="staffBtn" onclick="addStaff()">+1 STAFF</button>
+<button class="undo" id="staffUndo" onclick="removeStaff()">↩ Undo</button>
+</div>
+
+<div class="card">
+<div class="label">GUEST LUNCH</div>
+<div class="count" id="groupCount">0</div>
+<button class="group" id="groupBtn" onclick="addGroup()">+1 GUEST</button>
+<button class="undo" id="groupUndo" onclick="removeGroup()">↩ Undo</button>
+</div>
+
+<div class="totalBox">
+TOTAL: <span id="total">0</span>
+</div>
+
+<div class="card actionCard">
+<button class="save" onclick="saveReport()">SAVE</button>
+<button class="export" onclick="exportExcel()">CSV</button>
+<button class="reset" id="resetBtn" onclick="resetAll()">RESET</button>
+</div>
+
+</div>
+
+<div id="countdownPopup" class="popup">
+<div class="popup-box">
+<div class="loader"></div>
+<div id="popupText">WAIT 2</div>
+</div>
+</div>
+
+<script>
+let staff=0,group=0,staffLocked=false,groupLocked=false;
+const ADMIN_PIN="1234";
+
+function update(){
+staffCount.innerText=staff;
+groupCount.innerText=group;
+total.innerText=staff+group;
+}
+
+function startCountdown(id,cb){
+let sec=2;
+countdownPopup.style.display="flex";
+let btn=document.getElementById(id);
+
+btn.disabled=true;
+
+let timer=setInterval(()=>{
+popupText.innerText=sec>0?"WAIT "+sec:"OK";
+sec--;
+
+if(sec<0){
+clearInterval(timer);
+setTimeout(()=>{
+countdownPopup.style.display="none";
+btn.disabled=false;
+cb();
+},700);
+}
+},1000);
+}
+
+function addStaff(){if(staffLocked)return;staff++;update();staffLocked=true;startCountdown("staffBtn",()=>staffLocked=false);}
+function addGroup(){if(groupLocked)return;group++;update();groupLocked=true;startCountdown("groupBtn",()=>groupLocked=false);}
+function removeStaff(){if(staff>0)staff--;update();}
+function removeGroup(){if(group>0)group--;update();}
+
+function resetAll(){
+let pin=prompt("Admin PIN:");
+if(pin===ADMIN_PIN){staff=0;group=0;update();}
+}
+
+function saveReport(){
+let data={date:todayDate.innerText,staff,group,total:staff+group};
+
+fetch("https://script.google.com/macros/s/AKfycbwK14tAUHitS7jpcjjjWCRzszzM4lNqZD9vJ-TAQ-glMb8WtPQusjY1dF6PeWO5N0kl/exec",{
+method:"POST",
+mode:"no-cors",
+headers:{"Content-Type":"text/plain"},
+body:JSON.stringify(data)
+})
+.then(()=>alert("Saved"));
+}
+
+function exportExcel(){
+let csv=`${todayDate.innerText},${staff},${group},${staff+group}`;
+let blob=new Blob([csv],{type:"text/csv"});
+let a=document.createElement("a");
+a.href=URL.createObjectURL(blob);
+a.download="Lunch_Report.csv";
+a.click();
+}
+
+logo.addEventListener("dblclick",()=>{
+let pin=prompt("Admin PIN:");
+if(pin===ADMIN_PIN){
+resetBtn.style.display="block";
+staffUndo.style.display="block";
+groupUndo.style.display="block";
+}
+});
+
+todayDate.innerText=new Date().toISOString().split("T")[0];
+update();
+</script>
+
+</body>
+</html>
